@@ -31,41 +31,41 @@ int main() {
     opxy::draw::Input in{};
     in.reduced_motion = 1;
     display_reset(s);
-    display(s, in, f);
+    display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
     require(opxy::draw::valid(f), "initial frame");
     for (unsigned k = 1; k < 4; ++k) {
         auto a = geometry(f);
         in.slots[k] = 2147483647;
-        display(s, in, f);
+        display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
         require(a != geometry(f), "inactive pose/window control");
         in.slots[k] = 0;
-        display(s, in, f);
+        display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
     }
     auto a = geometry(f);
     in.slots[4] = 2147483647;
-    display(s, in, f);
+    display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
     require(a == geometry(f), "unused slot changes the scene");
     in.slots[1] = 2147483647;
-    display(s, in, f);
+    display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
     require(f.nodes[car_nodes[0]].x == 29860 && f.nodes[car_nodes[0]].y == -21604,
             "forward road basis");
     in.slots[1] = 0;
     in.slots[2] = 2147483647;
-    display(s, in, f);
+    display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
     require(f.nodes[car_nodes[0]].x < 0 && f.nodes[car_nodes[0]].y < 0, "leftward lane basis");
     in.slots[3] = 2147483647;
-    display(s, in, f);
+    display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
     for (unsigned n : window_nodes)
-        require(f.nodes[n].shade == 15 && f.nodes[n].paint == opxy::draw::fill_and_stroke,
+        require(f.nodes[n].shade == 15 && f.nodes[n].paint == opxy::draw::Paint::fill_and_stroke,
                 "window white endpoint");
     unsigned dynamicPaint = 0;
     for (const auto &n : f.nodes)
-        dynamicPaint += n.paint != opxy::draw::keep;
+        dynamicPaint += n.paint != opxy::draw::Paint::keep;
     require(dynamicPaint == 4, "paint changed more than four windows");
     a = geometry(f);
     in.elapsed = 102;
     for (unsigned n = 0; n < 100; ++n)
-        display(s, in, f);
+        display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
     require(a == geometry(f), "reduced motion animates");
     DisplayState slow{}, fast{};
     Frame sf{}, ff{};
@@ -75,8 +75,8 @@ int main() {
     fi.slots[0] = 2147483647;
     display_reset(slow);
     display_reset(fast);
-    display(slow, si, sf);
-    display(fast, fi, ff);
+    display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
+    display(fast, opxy::SynthScreenInput{fi, false, {}, {}, {}}, ff);
     require(fast.road == slow.road * 8u &&
                 fast.lamp - 0x80000000u == (slow.lamp - 0x80000000u) * 8u &&
                 fast.wheel == slow.wheel * 8u,
@@ -86,7 +86,7 @@ int main() {
     auto lampX = sf.nodes[lamp_node].x;
     unsigned oldPose = 99;
     for (unsigned step = 0; step < 120; ++step) {
-        display(slow, si, sf);
+        display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
         unsigned visible = 0, pose = 99;
         for (unsigned j = 0; j < 7; ++j)
             if (sf.nodes[wheel_sprite_nodes[0][j]].x != opxy::draw::hidden_x * 1024) {
@@ -104,49 +104,49 @@ int main() {
     // Motion stops at the same phase and never restarts without note activity.
     si.held_notes = 0;
     for (unsigned j = 0; j < 4; ++j)
-        display(slow, si, sf);
+        display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
     require(slow.motion == 0, "release did not stop within 125ms");
     unsigned stopped = slow.road;
     for (unsigned j = 0; j < 30; ++j)
-        display(slow, si, sf);
+        display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
     require(slow.road == stopped, "idle scene is moving");
     si.elapsed = 32;
     si.held_notes = 2;
-    display(slow, si, sf);
+    display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
     require(slow.motion == 256, "first quarter of attack ramp");
     si.held_notes = 1;
-    display(slow, si, sf);
+    display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
     require(slow.motion == 512, "releasing one chord note slowed the car");
     si.held_notes = 0;
-    display(slow, si, sf);
+    display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
     require(slow.motion == 256, "release must start from current speed");
     si.held_notes = 1;
-    display(slow, si, sf);
+    display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
     require(slow.motion == 512, "retrigger during braking is discontinuous");
     si.held_notes = 0;
     for (unsigned j = 0; j < 4; ++j)
-        display(slow, si, sf);
+        display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
     ++si.note_serial;
-    display(slow, si, sf);
+    display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
     require(slow.motion > 0, "missed short note between drawing frames");
     for (unsigned j = 0; j < 12; ++j)
-        display(slow, si, sf);
+        display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
     require(slow.motion == 0, "short-note motion did not stop");
     si.held_notes = 1;
-    display(slow, si, sf);
+    display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
     ++si.track;
     si.held_notes = 0;
-    display(slow, si, sf);
+    display(slow, opxy::SynthScreenInput{si, false, {}, {}, {}}, sf);
     require(slow.motion == 0 && slow.road == 0, "track switch retained old activity");
     // Every clipped lamp edge must lie on an original contour segment: no bridges.
     DisplayState lampState{};
     opxy::draw::Input lampInput{};
     lampInput.reduced_motion = 1;
-    display(lampState, lampInput, sf);
+    display(lampState, opxy::SynthScreenInput{lampInput, false, {}, {}, {}}, sf);
     for (unsigned phase = 0; phase < 10000; ++phase) {
         lampState.lamp = opxy::u32(phase * 4294967296.0 / 10000);
         lampState.previous[0] ^= 1;
-        display(lampState, lampInput, sf);
+        display(lampState, opxy::SynthScreenInput{lampInput, false, {}, {}, {}}, sf);
         if (phase >= 8700)
             require(sf.nodes[lamp_node].x != opxy::draw::hidden_x * 1024 &&
                         sf.nodes[0].x == opxy::draw::hidden_x * 1024 &&
@@ -176,7 +176,7 @@ int main() {
     for (unsigned value : captionValues) {
         for (unsigned slot = 0; slot < 4; ++slot)
             in.slots[slot] = int(value * 2147483647.0 / 100);
-        display(s, in, f);
+        display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
         char expected[8] = {};
         std::snprintf(expected, sizeof(expected), "%u", value);
         for (unsigned slot = 0; slot < 4; ++slot)
@@ -192,7 +192,7 @@ int main() {
             random = random * 1664525u + 1013904223u;
             in.slots[j] = k < 256 ? ((k >> j) & 1 ? 2147483647 : 0) : int(random >> 1);
         }
-        display(s, in, f);
+        display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
         require(opxy::draw::valid(f), "invalid random/extreme frame");
     }
     std::puts("PASS nightdrive display: pose, four windows only, unused slots invariant, "

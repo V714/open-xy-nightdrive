@@ -1,5 +1,5 @@
 #pragma once
-#include <opxy/types.hpp>
+#include <opxy/core/Types.hpp>
 namespace nightdrive {
 static const opxy::i16 audio_sine_lut[2048] = {
     0,      101,    201,    302,    402,    503,    603,    703,    804,    904,    1005,   1105,

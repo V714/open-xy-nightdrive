@@ -1,5 +1,5 @@
 #pragma once
-#include <opxy/types.hpp>
+#include <opxy/core/Types.hpp>
 namespace nightdrive {
 static const unsigned shaper_drive_bits = 5;
 static const unsigned shaper_amplitude_bits = 7;

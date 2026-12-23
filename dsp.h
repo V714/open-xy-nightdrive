@@ -3,7 +3,7 @@
 #include "tables.h"
 #include "approx_lut.h"
 #include "audio_sine_coefficients.h"
-#include <opxy/q31.hpp>
+#include <opxy/math/Q31.hpp>
 namespace nightdrive {
 namespace dsp {
 using opxy::i32;

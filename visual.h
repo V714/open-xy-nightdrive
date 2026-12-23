@@ -80,6 +80,6 @@ static inline void contour(Frame &f, unsigned id, const ArtPoint *points, unsign
             index = 0;
         f.paths[id].points[j] = {points[index].x - origin.x, points[index].y - origin.y};
     }
-    place(f, id, origin.x, origin.y, 1024, 0, keep);
+    place(f, id, origin.x, origin.y, 1024, 0, opxy::draw::Paint::keep);
 }
 } // namespace nightdrive

@@ -1,5 +1,5 @@
 #pragma once
-#include <opxy/draw.hpp>
+#include <opxy/ui/Drawing.hpp>
 #include "artwork.h"
 namespace nightdrive {
 using Frame = opxy::draw::Frame<4, 64, art_nodes, 0, 16>;
