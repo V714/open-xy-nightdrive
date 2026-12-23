@@ -2,27 +2,27 @@
 // SPDX-License-Identifier: MIT
 #include "display.h"
 #include "visual.h"
-#include <opxy/q31.hpp>
+#include <opxy/math/Q31.hpp>
 namespace nightdrive {
-static inline void display(DisplayState &s, const opxy::draw::Input &in, Frame &f) {
+static inline void display(DisplayState &s, const opxy::SynthScreenInput &in, Frame &f) {
     using namespace opxy::draw;
     int c[4];
-    bool changed = !s.ready || s.track != in.track;
+    bool changed = !s.ready || s.track != in.track().firmwareIndex();
     for (unsigned j = 0; j < 4; ++j) {
-        c[j] = int(unsigned(in.slots[j]) >> 16);
-        if (s.previous[j] != unsigned(in.slots[j]))
+        c[j] = int(unsigned(in.slots()[j]) >> 16);
+        if (s.previous[j] != unsigned(in.slots()[j]))
             changed = true;
     }
-    unsigned elapsed = unsigned(clamp(in.elapsed, 0, 102));
-    bool reset = !s.ready || s.track != in.track;
+    unsigned elapsed = unsigned(clamp(in.elapsed(), 0, 102));
+    bool reset = !s.ready || s.track != in.track().firmwareIndex();
     if (reset) {
         s.motion = s.pulse = s.clock = 0;
-        s.noteSerial = in.note_serial;
+        s.noteSerial = in.noteSerial();
     }
-    if (in.note_serial != s.noteSerial)
+    if (in.noteSerial() != s.noteSerial)
         s.pulse = 128;
-    s.noteSerial = in.note_serial;
-    bool held = in.held_notes <= 128 && in.held_notes != 0;
+    s.noteSerial = in.noteSerial();
+    bool held = in.heldNotes().valueOr(opxy::draw::notes_unavailable) <= 128 && in.heldNotes().valueOr(opxy::draw::notes_unavailable) != 0;
     unsigned oldMotion = s.motion;
     unsigned delta = elapsed * 8u;
     if (held || s.pulse)
@@ -31,19 +31,19 @@ static inline void display(DisplayState &s, const opxy::draw::Input &in, Frame &
         s.motion = s.motion > delta ? s.motion - delta : 0;
     s.pulse = s.pulse > elapsed ? s.pulse - elapsed : 0;
     // Integrate velocity each input frame, including frames below drawing cadence.
-    if (!in.reduced_motion)
+    if (!in.reducedMotion())
         s.clock += elapsed * (oldMotion + s.motion) / 2;
-    if (s.ready && !changed && in.reduced_motion) {
+    if (s.ready && !changed && in.reducedMotion()) {
         s.clock = 0;
         return;
     }
     if (s.ready && !changed && s.clock < 34 * 1024 && oldMotion == s.motion)
         return;
-    if (!s.ready || s.track != in.track) {
+    if (!s.ready || s.track != in.track().firmwareIndex()) {
         s.road = s.wheel = 0;
         s.lamp = 0x80000000u;
     }
-    if (!in.reduced_motion) {
+    if (!in.reducedMotion()) {
         unsigned speed = 256u + (unsigned(c[0]) * 1792u + 16383u) / 32767u,
                  ticks = (s.clock / 1024u) * speed;
         s.road += ticks * 28494u;
@@ -52,13 +52,13 @@ static inline void display(DisplayState &s, const opxy::draw::Input &in, Frame &
     }
     s.clock %= 1024u;
     s.ready = 1;
-    s.track = in.track;
+    s.track = in.track().firmwareIndex();
     if (++s.key == 0)
         s.key = 1;
     for (unsigned j = 0; j < 4; ++j)
-        s.previous[j] = unsigned(in.slots[j]);
+        s.previous[j] = unsigned(in.slots()[j]);
     for (unsigned j = 0; j < art_nodes; ++j)
-        place(f, j, 0, 0, 1024, 0, keep);
+        place(f, j, 0, 0, 1024, 0, opxy::draw::Paint::keep);
     for (unsigned p = 0; p < 4; ++p) {
         f.paths[p].key = s.key;
         for (unsigned j = 0; j < 64; ++j)
@@ -67,17 +67,17 @@ static inline void display(DisplayState &s, const opxy::draw::Input &in, Frame &
     }
     for (unsigned position = 0; position < 4; ++position) {
         char caption[8] = {};
-        percentage_caption(caption, unsigned(in.slots[position]));
+        percentage_caption(caption, unsigned(in.slots()[position]));
         header(f, position, caption);
     }
     // Translate every body and wheel part in the reference road basis.
     int dx = c[1] * 29860 / 32767 - c[2] * (lane_shift_q10 * 600 / 1024) / 32767;
     int dy = -c[1] * 21604 / 32767 - c[2] * (lane_shift_q10 * 829 / 1024) / 32767;
     for (unsigned node : car_nodes)
-        place(f, node, dx, dy, 1024, 0, keep);
+        place(f, node, dx, dy, 1024, 0, opxy::draw::Paint::keep);
     unsigned shade = (unsigned(c[3]) * 15u + 16383u) / 32767u;
     for (unsigned node : window_nodes)
-        place(f, node, dx, dy, 1024, shade, fill_and_stroke);
+        place(f, node, dx, dy, 1024, shade, opxy::draw::Paint::fill_and_stroke);
     // Markings move toward the lower-left; one 53-unit period hides wrapping.
     int phaseOffset = opxy::q31::multiply(int(s.road >> 1), 40704);
     for (unsigned j = 0; j < 13; ++j) {
@@ -89,7 +89,7 @@ static inline void display(DisplayState &s, const opxy::draw::Input &in, Frame &
             continue;
         }
         int scale = fraction(b.y - a.y < 0 ? a.y - b.y : b.y - a.y, 9449);
-        place(f, dash_nodes[j], a.x, a.y, scale ? scale : 1, 0, keep);
+        place(f, dash_nodes[j], a.x, a.y, scale ? scale : 1, 0, opxy::draw::Paint::keep);
     }
     // The lamp has one contour, occasionally split by viewport clipping into two.
 
@@ -135,7 +135,7 @@ static inline void display(DisplayState &s, const opxy::draw::Input &in, Frame &
     if (minY >= 20 * 1024) {
         hide(f, 0);
         hide(f, 1);
-        place(f, lamp_node, origin.x, origin.y, 1024, 0, keep);
+        place(f, lamp_node, origin.x, origin.y, 1024, 0, opxy::draw::Paint::keep);
     } else
         hide(f, lamp_node);
     // Seven authored vector poses per half turn preserve the original disconnected spokes.

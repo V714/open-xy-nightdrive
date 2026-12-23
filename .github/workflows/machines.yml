@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 env:
   OPEN_XY_REPOSITORY: etcetc000/open-xy
-  OPEN_XY_REF: 6b2e4d10093584854adb86edce42c931b3bc0a7e
+  OPEN_XY_REF: e7097bbcaa525cb4422cd9380c1b9857d55a7843
 jobs:
   machines:
     runs-on: ubuntu-latest

@@ -21,7 +21,7 @@ int main(int argc, char **argv) {
         in.slots[0] = int((3. / 7) * 2147483647.);
         in.slots[3] = int((5. / 15) * 2147483647.);
         display_reset(s);
-        display(s, in, f);
+        display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
         double animationTime = 0;
         unsigned target = unsigned(times[k] * 1024 + .5), elapsed = 0;
         while (elapsed < target) {
@@ -31,7 +31,7 @@ int main(int argc, char **argv) {
             in.elapsed = int(step);
             unsigned beforeMotion = s.motion;
             unsigned beforeClock = s.clock;
-            display(s, in, f);
+            display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
             animationTime +=
                 ((beforeClock + step * (beforeMotion + s.motion) / 2) / 1024u) / 1024.0;
             elapsed += step;
@@ -40,7 +40,7 @@ int main(int argc, char **argv) {
         if (s.clock) {
             s.previous[0] ^= 1;
             in.elapsed = 0;
-            display(s, in, f);
+            display(s, opxy::SynthScreenInput{in, false, {}, {}, {}}, f);
         }
         if (!opxy::draw::valid(f))
             return 4;

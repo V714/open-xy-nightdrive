@@ -1,5 +1,5 @@
 #pragma once
-#include <opxy/types.hpp>
+#include <opxy/core/Types.hpp>
 namespace nightdrive {
 static const opxy::i32 audio_sine_a = 1685724150;
 static const opxy::i32 audio_sine_b = -689293677;

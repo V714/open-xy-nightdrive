@@ -1,5 +1,5 @@
 #pragma once
-#include <opxy/types.hpp>
+#include <opxy/core/Types.hpp>
 namespace nightdrive {
 static const opxy::u32 feedback_sine_quarter[513] = {
     6619136, 6553701, 6619337, 6553902, 6619538, 6554103, 6554203, 6619839, 6554404, 6620040,
